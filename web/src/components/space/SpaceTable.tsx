@@ -19,6 +19,7 @@ import { playSfx } from '../../audio/sfx'
 import * as haptics from '../../native/haptics'
 import { GameLog } from '../GameLog'
 import { Icon } from '../Icon'
+import { DECK_OFFER, deckUrl, gaEvent } from '../deckOffer'
 import { MomentumMeter } from '../MomentumMeter'
 import { TurnPips } from '../TurnPips'
 import { RaceTrack } from '../RaceTrack'
@@ -650,6 +651,21 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
             {play.onGallery && menuItem('cards', 'Cards', play.onGallery)}
             {menuItem('gear', 'Settings', play.onSettings)}
             {menuItem('restart', 'New race', play.onRestart)}
+            {DECK_OFFER && (
+              <a
+                className="sp-menu__deck"
+                href={deckUrl('menu')}
+                target="_blank"
+                rel="noopener"
+                onClick={() => {
+                  gaEvent('deck_offer_click', { from: 'menu' })
+                  closeMenu()
+                }}
+              >
+                <Icon name="box" />
+                <small>Buy deck</small>
+              </a>
+            )}
           </div>
         </>
       )}

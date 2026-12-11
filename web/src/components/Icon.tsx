@@ -24,6 +24,7 @@ export type IconName =
   | 'sound-off' // audio muted (speaker + x)
   | 'gear' // settings
   | 'share' // share the win (box + up arrow)
+  | 'box' // the printed deck's tuck box (buy the deck)
 
 interface IconProps {
   name: IconName
@@ -93,6 +94,14 @@ export function Icon({ name, size = '1em', className }: IconProps) {
       return (
         <svg {...common} fill="currentColor" stroke="none">
           <path d="M7 4.5l13 7.5-13 7.5z" />
+        </svg>
+      )
+    case 'box':
+      // a tuck box at three-quarters: front, side and top
+      return (
+        <svg {...common}>
+          <path d="M5 7.5l9-3 5 2.5v12l-9 3-5-2.5z" />
+          <path d="M5 7.5l5 2.5 9-3M10 10v12" />
         </svg>
       )
     case 'share':
