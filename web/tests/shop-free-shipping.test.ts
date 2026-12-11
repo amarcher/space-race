@@ -20,6 +20,18 @@ test('two or more copies: cheapest is free, faster services cost only the differ
   assert.deepEqual(amounts(3), [0, 1282, 4049])
 })
 
+test('a service within a dollar of the cheapest is free too, never a few cents', () => {
+  const close = [
+    { provider: 'UPS', servicelevel: { name: 'Ground' }, amount: '6.48' },
+    { provider: 'UPS', servicelevel: { name: 'Ground Saver' }, amount: '6.52' },
+    { provider: 'USPS', servicelevel: { name: 'Priority Mail' }, amount: '9.70' },
+  ]
+  const got = toStripeShippingOptions(close, 2, opts).map((o) => o.shipping_rate_data.fixed_amount.amount)
+  assert.deepEqual(got, [0, 0, 322])
+  const single = toStripeShippingOptions(close, 1, opts).map((o) => o.shipping_rate_data.fixed_amount.amount)
+  assert.deepEqual(single, [648, 652, 970])
+})
+
 test('display names stay the carrier service, so Shippo labels map unchanged', () => {
   const [free] = toStripeShippingOptions(rates, 2, opts)
   assert.equal(free.shipping_rate_data.display_name, 'USPS Ground Advantage')
