@@ -1,11 +1,17 @@
 export const PRODUCT_NAME = 'Space Race: 1000 Light-Years — First Edition'
-// Priced at parity with ordering a single copy from The Game Crafter directly
-// (their manufacturing/handling cost, tax excluded — see docs/store-wayfinder.md
-// "Pricing" for the derivation) rather than for margin. Sells at a loss on the
-// September batch specifically; see the same doc section.
-export const UNIT_PRICE_CENTS = 2879
+// $32.99 from December 2026 (was $28.79, parity with a single Game Crafter
+// order). Paired with free shipping on 2+ copies to move the in-stock print run
+// at the holidays — see docs/store-wayfinder.md "Pricing".
+export const UNIT_PRICE_CENTS = 3299
+// Orders of at least this many copies get the cheapest quoted rate free; faster
+// services are offered at their price minus that rate. One copy pays shipping.
+export const FREE_SHIPPING_MIN_QTY = 2
 export const CURRENCY = 'usd'
-export const MAX_QTY_PER_ORDER = 3
+// Orders above 3 ship as several of the 1-3 copy boxes below (see
+// parcelsForQuantity). Raised from 3 when the main batch arrived, 2026-12-10.
+export const MAX_QTY_PER_ORDER = 10
+// The largest single box there is a packing spec for.
+const MAX_COPIES_PER_BOX = 3
 
 // Content ID of the First Edition in the Meta Commerce catalog "Space Race Store".
 export const META_CATALOG_CONTENT_ID = 'space-race-first-edition'
@@ -44,7 +50,9 @@ export const EARLY_BATCH_SELLABLE = EARLY_BATCH_TOTAL - EARLY_BATCH_GIFT_RESERVE
 
 export const SELLABLE_INVENTORY = TOTAL_INVENTORY - INVENTORY_RESERVE - EARLY_BATCH_GIFT_RESERVE
 
-export const IN_STOCK_INVENTORY = EARLY_BATCH_SELLABLE
+// The main batch arrived and is on hand (confirmed 2026-12-10), so every
+// sellable copy is in stock; preorders only resume if this is ever lowered.
+export const IN_STOCK_INVENTORY = SELLABLE_INVENTORY
 
 export function availableInventory(sold: number, inStockSold: number): number {
   return Math.max(0, Math.min(SELLABLE_INVENTORY - sold, IN_STOCK_INVENTORY - inStockSold))
@@ -128,7 +136,7 @@ const SHIPPING_BOX_BY_QUANTITY = {
 const PACKING_EXTRAS_OZ = 1
 
 export function parcelForQuantity(quantity: number) {
-  const copies = Math.min(Math.max(Math.trunc(quantity) || 1, 1), MAX_QTY_PER_ORDER)
+  const copies = Math.min(Math.max(Math.trunc(quantity) || 1, 1), MAX_COPIES_PER_BOX)
   const box = SHIPPING_BOX_BY_QUANTITY[copies as keyof typeof SHIPPING_BOX_BY_QUANTITY]
   // A scale reading of the real packed parcel always wins. Without one, fall
   // back to the estimate — copies + empty box + extras — which errs heavy on
@@ -147,4 +155,22 @@ export function parcelForQuantity(quantity: number) {
     widthIn: box.widthIn,
     heightIn: box.heightIn,
   }
+}
+
+/** Every box an order ships in: full 3-copy boxes, then one box for the rest.
+ *  7 copies → [3, 3, 1]. Shippo quotes these as one multi-piece shipment. */
+export function parcelsForQuantity(quantity: number) {
+  let left = Math.min(Math.max(Math.trunc(quantity) || 1, 1), MAX_QTY_PER_ORDER)
+  const parcels = []
+  while (left > 0) {
+    const n = Math.min(left, MAX_COPIES_PER_BOX)
+    parcels.push(parcelForQuantity(n))
+    left -= n
+  }
+  return parcels
+}
+
+/** Total packed weight of an order, every box included. */
+export function orderWeightOz(quantity: number) {
+  return Math.round(parcelsForQuantity(quantity).reduce((sum, p) => sum + p.weightOz, 0) * 100) / 100
 }

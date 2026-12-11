@@ -152,6 +152,25 @@ Implementation: `UNIT_PRICE_CENTS = 2879` in `web/src/shop/constants.ts`,
 same single source of truth used by the checkout session, the confirmation
 email, and all on-page copy — no other code changes needed.
 
+## Pricing and free shipping (2026-12-10)
+
+Repriced from $28.79 to **$32.99**, with **free shipping on 2+ copies**. The
+main batch has arrived (100+ copies in hand) and the goal is moving stock;
+ad traffic to `/shop` was ~690 users in 90 days with ~6 checkouts started,
+and the old page showed neither shipping cost nor stock.
+
+- **Free shipping means the cheapest carrier quote is free.** From
+  `FREE_SHIPPING_MIN_QTY` copies, every Shippo option is charged
+  `carrier − cheapest carrier`, so the cheapest shows $0 and faster services
+  cost only the difference (`web/api/_lib/shipping-options.ts`). Display
+  names stay the carrier service so the Shippo label maps unchanged.
+- **No 3-copy limit.** `MAX_QTY_PER_ORDER = 10`. Orders over 3 are quoted as
+  full 3-copy boxes plus a box for the rest (`parcelsForQuantity`). The
+  2-copy box weight is still an estimate; weigh one when packing.
+- **In stock, not preorder.** `IN_STOCK_INVENTORY = SELLABLE_INVENTORY`: the
+  arrived batch had been selling as a January preorder.
+- **Meta catalog** price was changed to $32.99 at the same time as go-live.
+
 ## Sales tax (2026-08-13)
 
 Decided: enable Stripe Tax, scoped to Massachusetts only.

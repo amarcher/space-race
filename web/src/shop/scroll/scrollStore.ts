@@ -128,8 +128,23 @@ export function runScrollStore(root: HTMLElement): ScrollStoreHandle {
     const t = turns[Number(a.dataset.turn)]
     scrollTo({ top: playY(t, t.plays[Number(a.dataset.i)].at) + 4, behavior: reduce ? 'instant' : 'smooth' })
   })
-  const jumpToOrder = (smooth = false) =>
-    scrollTo({ top: playY(finish, 0.4), behavior: smooth && !reduce ? 'smooth' : 'instant' })
+  // A smooth scroll from the hero glides through every pinned act on the way
+  // down, which reads as the page fast-forwarding. Instead dim the screen, jump
+  // instantly, and fade back in on the order box.
+  const veil = document.createElement('div')
+  veil.setAttribute('aria-hidden', 'true')
+  veil.style.cssText =
+    'position:fixed;inset:0;z-index:2147483000;background:#0d0a08;opacity:0;pointer-events:none;transition:opacity 160ms ease'
+  document.body.appendChild(veil)
+  const land = () => scrollTo({ top: playY(finish, 0.4), behavior: 'instant' })
+  const jumpToOrder = (fade = false) => {
+    if (!fade || reduce) return land()
+    veil.style.opacity = '1'
+    setTimeout(() => {
+      land()
+      requestAnimationFrame(() => requestAnimationFrame(() => (veil.style.opacity = '0')))
+    }, 170)
+  }
   root.querySelectorAll('[data-jump="order"]').forEach((a) =>
     a.addEventListener('click', (e) => {
       e.preventDefault()
@@ -228,12 +243,98 @@ export function runScrollStore(root: HTMLElement): ScrollStoreHandle {
     play.style.setProperty('--play-glow', (fly * (1 - burst)).toFixed(3))
     bh.style.setProperty('--g-scrim', clamp((p - 0.04) / 0.1, 0, 1).toFixed(3))
   }
+  // ---- the companion: the hero's box follows the reader down the page ----
+  // One fixed box, eased toward a target each frame. In the hero the target is
+  // the hero box itself, so the hand-off is seamless; between acts it parks in
+  // the top-right corner and swoops out once per screen of scroll; in the
+  // finale it flies into the order card's photo slot and stays docked there.
+  const comp = $('[data-companion]')
+  const compBox = comp.querySelector<HTMLElement>('.box')!
+  const heroWrap = hero.querySelector<HTMLElement>('.boxwrap')!
+  const BOX_RATIO = 0.716
+  let cx = 0, cy = 0, ch = 0, crx = -10, cry = -30
+  let docked = false
+  // With motion on, the order card's photo slot stays empty until the box
+  // lands in it; the photo itself only shows for reduced motion.
+  if (!reduce) root.classList.add('has-companion')
+  let handed = false // the companion, not the hero box, is the one on screen
+  // The same angle as `t`, but the turn nearest `cur`, so it never spins back.
+  const nearest = (cur: number, t: number) => t + 360 * Math.round((cur - t) / 360)
+  function companionFrame() {
+    if (reduce) return
+    const vw = innerWidth
+    const vh = innerHeight
+    const hp = P(hero)
+    const heroLive = hero.style.getPropertyValue('--sc-p') !== ''
+    // Hysteresis: leave the hero at 0.8, come back only below 0.72, so a
+    // scroll resting near the edge can't flip the target every frame.
+    const inHero = scrollY < 4 || (heroLive && hp < (handed ? 0.72 : 0.8))
+    const dockEl = root.querySelector<HTMLElement>('[data-dock]')
+    // Fly in as soon as the photo slot is on screen (most of it, so the box
+    // never lands half under the bottom bar), and fly back out once it leaves.
+    const dr = dockEl?.getBoundingClientRect()
+    const inDock = !!dr && dr.height > 0 && dr.top < vh * 0.85 && dr.bottom > vh * 0.08
+
+    let tx: number, ty: number, th: number, trx: number, try_: number
+    if (inHero) {
+      const r = heroWrap.getBoundingClientRect()
+      tx = r.left; ty = r.top; th = r.height
+      trx = -10; try_ = nearest(cry, -30 + hp * 42 + mx * 7)
+    } else if (inDock) {
+      const r = dockEl!.getBoundingClientRect()
+      th = r.height * 0.86
+      tx = r.left + (r.width - th * BOX_RATIO) / 2; ty = r.top + (r.height - th) / 2
+      trx = -6; try_ = nearest(cry, -22)
+    } else {
+      // Parked in the header row opposite the wordmark, clear of every act's
+      // copy and pictures. It sways and turns with the scroll but keeps its
+      // front to the reader: side-on, a tuck box reads as a sliver.
+      const phase = scrollY / vh
+      const sway = Math.sin(phase * Math.PI)
+      th = clamp(vw * 0.15, 58, 110)
+      tx = vw - th * BOX_RATIO - 16 + sway * Math.min(14, vw * 0.03)
+      ty = 10 + Math.abs(sway) * 6
+      trx = -10 + sway * 6; try_ = nearest(cry, -24 + sway * 26)
+    }
+
+    const dist = Math.hypot(tx - cx, ty - cy) + Math.abs(th - ch)
+    if (ch === 0 || (inHero && !handed)) {
+      // Not yet shown: ride the hero box exactly, ready to take over.
+      cx = tx; cy = ty; ch = th; crx = trx; cry = try_
+    } else if (inDock && (docked || dist < 1.5)) {
+      // Landed: stick to the slot so it never lags behind a scroll.
+      docked = true
+      cx = tx; cy = ty; ch = th; crx += (trx - crx) * 0.2; cry += (try_ - cry) * 0.2
+    } else {
+      docked = false
+      const k = 0.14
+      cx += (tx - cx) * k; cy += (ty - cy) * k; ch += (th - ch) * k
+      crx += (trx - crx) * k; cry += (try_ - cry) * k
+    }
+    if (!inDock) docked = false
+
+    // Hand off once, when it leaves the hero; hand back only after it has
+    // settled exactly onto the hero box (position and turn), never mid-flight.
+    if (!inHero) handed = true
+    else if (handed && dist < 0.75 && Math.abs(try_ - cry) < 0.5 && Math.abs(trx - crx) < 0.5) {
+      handed = false
+      cx = tx; cy = ty; ch = th; crx = trx; cry = try_
+    }
+    comp.classList.toggle('is-on', handed)
+    heroWrap.classList.toggle('is-handed-off', handed)
+    dockEl?.classList.toggle('is-docked', inDock)
+    comp.style.setProperty('--bh', ch.toFixed(1) + 'px')
+    comp.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`
+    compBox.style.transform = `rotateX(${crx.toFixed(2)}deg) rotateY(${cry.toFixed(2)}deg)`
+  }
+
   function loop() {
     // Hidden behind the checkout view: nothing here is on screen.
     if (!root.hidden) {
       heroFrame()
       fanFrame()
       bhFrame()
+      companionFrame()
       renderTrack()
     }
     requestAnimationFrame(loop)

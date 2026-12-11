@@ -2,7 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type Stripe from 'stripe'
 import { stripe } from './_lib/stripe.js'
 import { FROM_ADDRESS, SHIPPO_API_BASE } from './_lib/shippo.js'
-import { ALLOWED_SHIP_COUNTRIES, CURRENCY, parcelForQuantity } from '../src/shop/constants.js'
+import { ALLOWED_SHIP_COUNTRIES, CURRENCY, FREE_SHIPPING_MIN_QTY, parcelsForQuantity } from '../src/shop/constants.js'
+import { toStripeShippingOptions } from './_lib/shipping-options.js'
 
 const SHIPPO_API_TOKEN = process.env.SHIPPO_API_TOKEN
 
@@ -118,7 +119,7 @@ async function liveShippingOptions(address: ShippoAddress, quantity: number) {
     throw new Error('SHIPPO_API_TOKEN is not configured')
   }
 
-  const parcel = parcelForQuantity(quantity)
+  const parcels = parcelsForQuantity(quantity)
   const response = await fetch(`${SHIPPO_API_BASE}/shipments/`, {
     method: 'POST',
     // Finish before Stripe's 20-second runServerUpdate deadline.
@@ -138,16 +139,14 @@ async function liveShippingOptions(address: ShippoAddress, quantity: number) {
         zip: address.postal_code,
         country: address.country,
       },
-      parcels: [
-        {
-          length: shippoDecimal(parcel.lengthIn),
-          width: shippoDecimal(parcel.widthIn),
-          height: shippoDecimal(parcel.heightIn),
-          distance_unit: 'in',
-          weight: shippoDecimal(parcel.weightOz),
-          mass_unit: 'oz',
-        },
-      ],
+      parcels: parcels.map((parcel) => ({
+        length: shippoDecimal(parcel.lengthIn),
+        width: shippoDecimal(parcel.widthIn),
+        height: shippoDecimal(parcel.heightIn),
+        distance_unit: 'in',
+        weight: shippoDecimal(parcel.weightOz),
+        mass_unit: 'oz',
+      })),
       async: false,
     }),
   })
@@ -165,31 +164,5 @@ async function liveShippingOptions(address: ShippoAddress, quantity: number) {
     throw new Error('No Shippo rates returned')
   }
 
-  return rates.map((rate) => {
-    const servicelevel = rate.servicelevel as { name?: string } | undefined
-    const estimatedDays = rate.estimated_days as number | undefined
-    return {
-      shipping_rate_data: {
-        type: 'fixed_amount' as const,
-        display_name: `${rate.provider ?? 'Shipping'} ${servicelevel?.name ?? ''}`.trim(),
-        fixed_amount: {
-          amount: Math.round(Number(rate.amount) * 100),
-          currency: CURRENCY,
-        },
-        // Separately-stated at real carrier cost — lets Stripe Tax apply each
-        // state's actual shipping-taxability rules (e.g. exempt in MA per DOR
-        // Directive 98-5) instead of defaulting to untaxed everywhere.
-        tax_code: 'txcd_92010001',
-        tax_behavior: 'exclusive' as const,
-        ...(estimatedDays
-          ? {
-              delivery_estimate: {
-                minimum: { unit: 'business_day' as const, value: estimatedDays },
-                maximum: { unit: 'business_day' as const, value: estimatedDays },
-              },
-            }
-          : {}),
-      },
-    }
-  })
+  return toStripeShippingOptions(rates, quantity, { currency: CURRENCY, freeMinQty: FREE_SHIPPING_MIN_QTY })
 }

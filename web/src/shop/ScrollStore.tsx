@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import './scroll/scrollcraft.css'
 import './ScrollStore.css'
 import { runScrollStore, type ScrollStoreHandle } from './scroll/scrollStore'
-import { UNIT_PRICE_CENTS } from './constants'
+import { FREE_SHIPPING_MIN_QTY, MAX_QTY_PER_ORDER, UNIT_PRICE_CENTS } from './constants'
 import { trackCta, trackScrollDepth, trackViewProduct } from './analytics'
 
 // The scroll-craft store: a race to 1,000 light-years played by scrolling,
@@ -17,19 +17,24 @@ const price = (cents: number) => `$${(cents / 100).toFixed(2)}`
 const APP_STORE = 'https://apps.apple.com/us/app/space-race-1000-light-years/id6788064058'
 const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=tech.spaceexplorer.spacerace'
 
-// The hero's free-play link goes straight to this phone's store, one page
-// fewer for someone arriving from an ad. Everything else gets the /get chooser.
-// Inside the native Android ships the visitor already has the app.
+// The hero's second button plays the web version in the browser: no store,
+// no install, and the shopper stays on this site. Inside the native Android
+// ships the visitor already has the app, so it is hidden there.
 const UA = navigator.userAgent
 const IN_APP = /SpaceRaceAmazon|SpaceRaceAndroid/.test(UA)
-const FREE_PLAY = /iPhone|iPad|iPod/.test(UA)
-  ? { id: 'ios', href: APP_STORE }
-  : /Android/.test(UA) && !/Silk/.test(UA)
-  ? { id: 'android', href: GOOGLE_PLAY }
-  : { id: 'get', href: '/get' }
 
 function Card({ kind, alt = '', lazy = false }: { kind: string; alt?: string; lazy?: boolean }) {
   return <img className="card" src={card(kind)} alt={alt} width="600" height="840" loading={lazy ? 'lazy' : undefined} />
+}
+
+function Stepper({ value, max, disabled, onChange }: { value: number; max: number; disabled: boolean; onChange: (n: number) => void }) {
+  return (
+    <div className="stepper" role="group" aria-label="Copies">
+      <button type="button" aria-label="One fewer copy" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)}>−</button>
+      <output aria-live="polite" aria-label={`${value} ${value === 1 ? 'copy' : 'copies'}`}>{value}</output>
+      <button type="button" aria-label="One more copy" disabled={disabled || value >= max} onClick={() => onChange(value + 1)}>+</button>
+    </div>
+  )
 }
 
 export function ScrollStore({
@@ -59,6 +64,13 @@ export function ScrollStore({
 }) {
   const root = useRef<HTMLDivElement>(null)
   const store = useRef<ScrollStoreHandle | null>(null)
+  // A Meta Shops cart arrives already in the cart.
+  const [inCart, setInCart] = useState(metaCart !== null)
+  const freeShipping = quantity >= FREE_SHIPPING_MIN_QTY
+  const addToCart = () => {
+    setInCart(true)
+    trackCta('add_to_cart')
+  }
 
   useLayoutEffect(() => {
     if (store.current) return
@@ -123,11 +135,12 @@ export function ScrollStore({
             <div className="hero-copy" data-sc-cue="0 0.62 0 0.25">
               <h1 className="sc-display">A race to 1,000 light-years, dealt on your kitchen table.</h1>
               <p>Space Race is a card game of hazards, narrow escapes and family rivalry. 2–4 players, 15–30 minutes.</p>
+              <p className="hero-offer"><b>{price(UNIT_PRICE_CENTS)}</b> · In stock · Free shipping on {FREE_SHIPPING_MIN_QTY}+</p>
               <div className="hero-cta">
                 <a className="go" href="#get-the-game" data-jump="order" onClick={() => trackCta('hero_buy')}>Buy the deck</a>
                 {!IN_APP && (
-                  <a className="play" href={FREE_PLAY.href} onClick={() => trackCta(`hero_play_${FREE_PLAY.id}`)}>
-                    Play it free first
+                  <a className="play" href="/" onClick={() => trackCta('hero_play_web')}>
+                    Play it online
                   </a>
                 )}
               </div>
@@ -284,49 +297,71 @@ export function ScrollStore({
           data-turn={turn([{ card: 'warp-75', ly: 75, at: 0.02, label: '75 Light-Years' }])}>
           <div data-sc-stage="" className="fin__stage">
             <div className="fin__inner">
-              <div className="odo-col">
-                <p className="odo" data-sc-cue="0 1 0 0" aria-label="1,000 light-years">
-                  <span className="odo__n">
-                    <span className="odo__size" aria-hidden="true">1,000</span>
-                    <span data-sc-count="925 1,000" data-sc-count-at="0.02 0.32">925</span>
-                  </span>
-                  <small>light-years. You win.</small>
-                </p>
+              <div className="fin__cards" data-sc-cue="0 1 0 0" aria-hidden="true">
+                <Card kind="warp-200" lazy />
+                <Card kind="rescue-shuttle" lazy />
+                <Card kind="warp-100" lazy />
+                <Card kind="black-hole" lazy />
+                <Card kind="warp-75" lazy />
               </div>
               <div className="order" data-sc-cue="0 1 0 0">
-                {metaCart !== null && (
-                  <div className="order__cart" aria-label="Your cart">
-                    <p className="order__cart-h">Your cart</p>
-                    <p className="order__cart-line">
-                      <span>{quantity} × First Edition</span>
-                      <span>{price(quantity * UNIT_PRICE_CENTS)}</span>
+                <div className="order__product">
+                  <img className="order__img" data-dock="" src="/shop/box-closeup.jpg" alt="The Space Race: 1,000 Light-Years box" width="855" height="1100" loading="lazy" />
+                  <div className="order__info">
+                    <h2>Space Race: 1,000 Light-Years</h2>
+                    <p className="order__meta">First Edition · 107 cards · 2–4 players · ages 4+</p>
+                    <p className="order__price">
+                      {price(UNIT_PRICE_CENTS)}
+                      {!soldOut && <span className={preorder ? 'order__stock order__stock--later' : 'order__stock'}>{preorder ? 'Preorder' : 'In stock'}</span>}
                     </p>
                   </div>
-                )}
-                <h2>Space Race: 1,000 Light-Years, First Edition</h2>
-                <p className="order__price">
-                  {price(UNIT_PRICE_CENTS)} <small>per game, + shipping and any sales tax</small>
-                </p>
-                <div className="order__row">
-                  <label>
-                    Copies
-                    <select value={quantity} disabled={soldOut} onChange={(e) => onQuantity(Number(e.target.value))}>
-                      {Array.from({ length: Math.max(1, maxQuantity) }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={n}>{n}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <button ref={buyRef} className="buy" disabled={soldOut || !checkoutConfigured} onClick={onBuy}>
-                    {soldOut ? 'Sold out' : preorder ? 'Preorder the deck' : 'Buy the deck'}
-                  </button>
                 </div>
+
+                {!inCart ? (
+                  <>
+                    <p className={freeShipping ? 'order__nudge order__nudge--on' : 'order__nudge'}>
+                      {freeShipping ? 'Free shipping on this order' : `Free shipping when you buy ${FREE_SHIPPING_MIN_QTY}: one to keep, one to give`}
+                    </p>
+                    <div className="order__row">
+                      <Stepper value={quantity} max={Math.max(1, maxQuantity)} disabled={soldOut} onChange={onQuantity} />
+                      <button className="buy" disabled={soldOut || !checkoutConfigured} onClick={addToCart}>
+                        {soldOut ? 'Sold out' : `Add to cart · ${price(quantity * UNIT_PRICE_CENTS)}`}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="cart" aria-label="Your cart">
+                    <div className="cart__head">
+                      <p>Your cart</p>
+                      <button type="button" className="cart__edit" onClick={() => setInCart(false)}>Edit</button>
+                    </div>
+                    <div className="cart__line">
+                      <Stepper value={quantity} max={Math.max(1, maxQuantity)} disabled={soldOut} onChange={onQuantity} />
+                      <span className="cart__name">First Edition</span>
+                      <span>{price(quantity * UNIT_PRICE_CENTS)}</span>
+                    </div>
+                    <div className="cart__line cart__line--ship">
+                      <span>Shipping</span>
+                      <span>{freeShipping ? 'Free' : 'Calculated at checkout'}</span>
+                    </div>
+                    {!freeShipping && quantity + 1 <= maxQuantity && (
+                      <button type="button" className="cart__upsell" onClick={() => { onQuantity(FREE_SHIPPING_MIN_QTY); trackCta('cart_add_second') }}>
+                        Add a second copy for {price(UNIT_PRICE_CENTS)} and shipping is free
+                      </button>
+                    )}
+                    <button ref={buyRef} className="buy buy--full" disabled={soldOut || !checkoutConfigured} onClick={onBuy}>
+                      {preorder ? 'Preorder' : 'Checkout'} · {price(quantity * UNIT_PRICE_CENTS)}
+                    </button>
+                  </div>
+                )}
+
                 {!checkoutConfigured && <p className="order__error">The store isn't open yet. Check back soon.</p>}
                 <p className="order__small">
                   {soldOut
                     ? 'This edition is currently sold out.'
                     : preorder
-                    ? `${availability}. The copies on hand are sold out. You're charged today, with a full refund anytime before it ships. Up to 3 copies per order.`
-                    : `${availability}. Secure checkout. Up to 3 copies per order.`}
+                    ? `${availability}. The copies on hand are sold out. You're charged today, with a full refund anytime before it ships.`
+                    : `Sales tax at checkout · Secure checkout by Stripe · Up to ${MAX_QTY_PER_ORDER} per order`}
                 </p>
                 {(soldOut || preorder) && (
                   <p className="order__play">
@@ -348,6 +383,17 @@ export function ScrollStore({
           </div>
         </section>
       </main>
+
+      {/* The box that follows the reader down the page and lands in the order card. */}
+      <div className="companion" data-companion="" aria-hidden="true">
+        <div className="box">
+          <div className="box__f box__f--back"></div>
+          <div className="box__f box__f--left"></div>
+          <div className="box__f box__f--right"></div>
+          <div className="box__f box__f--top"></div>
+          <div className="box__f box__f--front"></div>
+        </div>
+      </div>
 
       <nav className="track" aria-label="Race track: cards played so far">
         <p className="track__total" aria-live="polite">

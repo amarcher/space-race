@@ -7,7 +7,7 @@ import { renderOrderConfirmation } from './_lib/orderEmail.js'
 import { createShippoOrder, recipientName } from './_lib/shippo.js'
 import { metaBrowserFromMetadata, sendMetaPurchase } from './_lib/metaConversions.js'
 import {
-  parcelForQuantity,
+  orderWeightOz,
   resolveShipWindow,
   shippingConfirmationLine,
   PRODUCT_NAME,
@@ -158,7 +158,7 @@ async function recordOrder(session: Stripe.Checkout.Session) {
         placedAt: new Date(fullSession.created * 1000),
         productName: PRODUCT_NAME,
         quantity,
-        weightOz: parcelForQuantity(quantity).weightOz,
+        weightOz: orderWeightOz(quantity),
         customerName,
         customerEmail,
         customerPhone: fullSession.customer_details?.phone ?? null,
