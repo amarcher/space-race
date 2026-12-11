@@ -48,6 +48,7 @@ echo "==> Encoding HEVC variants into $OUT (CRF $CRF, incremental)"
 pending=()
 for dir in "${SRC_DIRS[@]}"; do
   for src in "$ROOT/public/$dir"/*.hero.mp4; do
+    [[ "$src" == *.wide.* ]] && continue   # landscape heroes are web-only
     out="$OUT/$dir/$(basename "$src")"
     [[ -f "$out" && "$out" -nt "$src" ]] && continue
     pending+=("$src|$out")
@@ -66,9 +67,12 @@ echo "==> HEVC hero set: $(du -sh "$OUT" | cut -f1)  (H.264 hero source: $(du -c
 if [[ "${1:-}" == "--swap" ]]; then
   IOS_PUBLIC="$ROOT/ios/App/App/public"
   [[ -d "$IOS_PUBLIC" ]] || { echo "run 'npx cap sync ios' first ($IOS_PUBLIC missing)" >&2; exit 1; }
+  # Landscape (.wide) heroes are web-only: the app plays the portrait ones.
+  find "$IOS_PUBLIC" -name '*.wide.*' -type f -print -delete | sed 's#^#  dropped #'
   echo "==> Swapping HEVC hero clips into iOS bundle"
   for dir in "${SRC_DIRS[@]}"; do
     for f in "$OUT/$dir"/*.hero.mp4; do
+      [[ "$f" == *.wide.* ]] && continue
       dest="$IOS_PUBLIC/$dir/$(basename "$f")"
       [[ -f "$dest" ]] || { echo "unexpected: $dest not in iOS bundle" >&2; exit 1; }
       cp "$f" "$dest"

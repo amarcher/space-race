@@ -10,6 +10,8 @@
 // Use a web-friendly, loop-clean codec — VP9/WebM (alpha supported) or H.264/MP4.
 // Keep clips short (~2–4s), seamless, and small (these run on low-power tablets).
 
+import { Capacitor } from '@capacitor/core'
+
 export type CardArtState =
   | 'idle' // ambient loop — the card is "alive" at rest
   | 'hover' // a livelier loop while the card is hovered / selected
@@ -84,7 +86,11 @@ const WIDE_HERO_KINDS = new Set<string>([
   // (both rescue-shuttle Slingshots: first takes held back, portrait for now)
 ])
 
-const isLandscape = () => typeof window !== 'undefined' && window.innerWidth > window.innerHeight
+// Web only for now: the app bundles leave the .wide files out (see the swap
+// steps in scripts/build-hevc.sh and build-android-media.sh), so the native
+// apps keep the portrait heroes. Tablets could stream these from the web later.
+const isLandscape = () =>
+  typeof window !== 'undefined' && !Capacitor.isNativePlatform() && window.innerWidth > window.innerHeight
 
 // Safety kinds that ship a dedicated ~8s SLINGSHOT cinematic — the full-screen
 // "you dodged it" hero clip played (in place of the hazard-hit takeover) the

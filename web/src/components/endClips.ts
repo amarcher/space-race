@@ -7,13 +7,19 @@
 // and the takeover plays from the in-memory object URL: zero network at the
 // moment it matters. ~1MB each on phones, ~3-6MB on wide screens.
 
+import { Capacitor } from '@capacitor/core'
+
 // BUMP whenever a clip/poster is re-exported (stale byte ranges otherwise).
 const ASSET_V = '?v=5'
 const WIDE_MIN_PX = 768
 
 // A landscape screen gets the 16:9 cut (`.wide.hero.mp4`): the portrait hero
 // cover-cropped onto it keeps only a thin middle strip, blown up and soft.
-const landscape = () => typeof window !== 'undefined' && window.innerWidth > window.innerHeight
+// Web only for now: the app bundles leave the .wide files out (see the swap
+// steps in scripts/build-hevc.sh and build-android-media.sh), so the native
+// apps keep the portrait heroes. Tablets could stream these from the web later.
+const landscape = () =>
+  typeof window !== 'undefined' && !Capacitor.isNativePlatform() && window.innerWidth > window.innerHeight
 
 // Which outcomes have a 16:9 cut (both, since the second takes: the first win
 // had the pilot's fist through the canopy and the first lose ship morphed).
