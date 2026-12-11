@@ -6,6 +6,8 @@
  *  the carrier service name: the webhook sends it to Shippo as the order's
  *  shipping method, which is how the label gets bought for the right service.
  */
+export const FREE_WITHIN_CENTS = 100
+
 export function toStripeShippingOptions(
   rates: Array<Record<string, unknown>>,
   quantity: number,
@@ -15,6 +17,13 @@ export function toStripeShippingOptions(
   const freeShipping = quantity >= freeMinQty
   const allowanceCents = freeShipping ? Math.min(...carrierCents) : 0
 
+  // A service a few cents dearer than the cheapest would show as "$0.04".
+  // Under a dollar's difference, it is free too: the store absorbs < $1.
+  const charge = (cents: number) => {
+    const extra = Math.max(0, cents - allowanceCents)
+    return freeShipping && extra < FREE_WITHIN_CENTS ? 0 : extra
+  }
+
   return rates.map((rate, i) => {
     const servicelevel = rate.servicelevel as { name?: string } | undefined
     const estimatedDays = rate.estimated_days as number | undefined
@@ -23,7 +32,7 @@ export function toStripeShippingOptions(
         type: 'fixed_amount' as const,
         display_name: `${rate.provider ?? 'Shipping'} ${servicelevel?.name ?? ''}`.trim(),
         fixed_amount: {
-          amount: Math.max(0, carrierCents[i] - allowanceCents),
+          amount: charge(carrierCents[i]),
           currency,
         },
         // What the label actually costs, for reconciling free-shipping orders.
