@@ -62,8 +62,29 @@ const HERO_KINDS = new Set<string>([
  *  the takeover falls back to the standard cardVideo clip). */
 export function cardHeroVideo(kind: string | undefined): string | undefined {
   if (!kind || !HERO_KINDS.has(kind)) return undefined
+  if (WIDE_HERO_KINDS.has(kind) && isLandscape()) return `/cards/video/${kind}.wide.hero.mp4${ASSET_V}`
   return `/cards/video/${kind}.hero.mp4${ASSET_V}`
 }
+
+// Kinds that also ship a LANDSCAPE (16:9, 1920x1080) hero. The portrait hero
+// filling a landscape screen keeps only a ~1080x600 strip of its middle and
+// blows it up, which reads soft on a laptop; a wide clip fills it natively.
+// Named `.wide.hero.mp4` so the HEVC / Android media scripts pick it up too.
+const WIDE_HERO_KINDS = new Set<string>([
+  // hazards
+  'asteroid-strike', 'empty-tank', 'busted-thruster', 'tractor-beam', 'black-hole',
+  // remedies
+  'fuel-cell', 'new-thruster', 'beam-cutter', 'ignition',
+  // safeties
+  'ace-pilot', 'antimatter-fuel-cell', 'diamond-thruster', 'rescue-shuttle',
+  // distance
+  'warp-200',
+  // Slingshot cinematics are keyed by their file base (`ace-pilot.slingshot`, …)
+  'ace-pilot.slingshot', 'antimatter-fuel-cell.slingshot',
+  // (both rescue-shuttle Slingshots: first takes held back, portrait for now)
+])
+
+const isLandscape = () => typeof window !== 'undefined' && window.innerWidth > window.innerHeight
 
 // Safety kinds that ship a dedicated ~8s SLINGSHOT cinematic — the full-screen
 // "you dodged it" hero clip played (in place of the hazard-hit takeover) the
@@ -102,7 +123,9 @@ export function cardSlingshotVideo(safety: string | undefined, hazard?: string):
 /** The crisp hero-res (1080×1920, wide) Slingshot cinematic for the pairing. */
 export function cardSlingshotHeroVideo(safety: string | undefined, hazard?: string): string | undefined {
   const base = slingshotBase(safety, hazard)
-  return base ? `/cards/video/${base}.hero.mp4${ASSET_V}` : undefined
+  if (!base) return undefined
+  if (WIDE_HERO_KINDS.has(base) && isLandscape()) return `/cards/video/${base}.wide.hero.mp4${ASSET_V}`
+  return `/cards/video/${base}.hero.mp4${ASSET_V}`
 }
 
 /**

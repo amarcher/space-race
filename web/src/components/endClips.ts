@@ -11,14 +11,27 @@
 const ASSET_V = '?v=5'
 const WIDE_MIN_PX = 768
 
+// A landscape screen gets the 16:9 cut (`.wide.hero.mp4`): the portrait hero
+// cover-cropped onto it keeps only a thin middle strip, blown up and soft.
+const landscape = () => typeof window !== 'undefined' && window.innerWidth > window.innerHeight
+
+// Which outcomes have a 16:9 cut (both, since the second takes: the first win
+// had the pilot's fist through the canopy and the first lose ship morphed).
+const WIDE_OUTCOMES = new Set<'win' | 'lose'>(['win', 'lose'])
+const wideFor = (outcome: 'win' | 'lose') => WIDE_OUTCOMES.has(outcome) && landscape()
+
+const posterUrl = (outcome: 'win' | 'lose'): string =>
+  `/win/${outcome}-poster${wideFor(outcome) ? '.wide' : ''}.jpg${ASSET_V}`
+
 export const END_POSTER = {
-  win: `/win/win-poster.jpg${ASSET_V}`,
-  lose: `/win/lose-poster.jpg${ASSET_V}`,
+  get win() { return posterUrl('win') },
+  get lose() { return posterUrl('lose') },
 }
 
 const clipUrl = (outcome: 'win' | 'lose'): string => {
   const wide = typeof window !== 'undefined' && window.innerWidth >= WIDE_MIN_PX
-  return `/win/${outcome}-hero${wide ? '.hero' : ''}.mp4${ASSET_V}`
+  const shape = wideFor(outcome) ? '.wide.hero' : wide ? '.hero' : ''
+  return `/win/${outcome}-hero${shape}.mp4${ASSET_V}`
 }
 
 const blobs = new Map<string, string>()
