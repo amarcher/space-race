@@ -13,6 +13,15 @@
 
 export interface GameRules {
   /**
+   * IGNITION START: every player is dealt at least one Ignition, so nobody sits
+   * at the line waiting to draw one (the classic game's slowest, feel-bad start).
+   * A hand without one swaps a random card for an Ignition from the shuffled
+   * deck, so hand size and deck composition are unchanged. Optional: omitted =
+   * off in the engine baseline; the app turns it on by default (settings.ts).
+   */
+  startIgnition?: boolean
+
+  /**
    * SCRY draw: a deck draw reveals the top SCRY_REVEAL cards (2 by default, or 3
    * via the Settings dial — see `scryReveal`) and the player PICKS one; the
    * unpicked cards go to the BOTTOM of the deck. Pure agency lever — it changes

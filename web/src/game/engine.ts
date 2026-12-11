@@ -415,6 +415,18 @@ export function createGame(opts: NewGameOptions = {}): GameState {
   }
 
   const rules = resolveRules(opts.rules)
+  // IGNITION START: trade a random card in an Ignition-less hand for the next
+  // Ignition in the shuffled deck (same seed → same deal).
+  if (rules.startIgnition) {
+    for (const p of players) {
+      if (p.hand.some((c) => c.kind === 'ignition')) continue
+      let at = deck.length - 1
+      while (at >= 0 && deck[at].kind !== 'ignition') at--
+      if (at < 0) continue
+      const slot = Math.floor(rng() * p.hand.length)
+      ;[p.hand[slot], deck[at]] = [deck[at], p.hand[slot]]
+    }
+  }
   // PRECISION APPROACH changes the goal itself, so the opening line has to say so.
   const goal = rules.exactFinish
     ? `Race to EXACTLY ${WIN_DISTANCE} light-years — no overshooting.`

@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { WIN_DISTANCE } from '../game/cards'
 import { SCRY_REVEAL, type GameRules } from '../game/rules'
 import { saveRules } from '../settings'
-import { LABEL_HIDE_GAMES, type Prefs } from '../prefs'
+import { LABEL_HIDE_GAMES, saveCoachSeen, type Prefs } from '../prefs'
 import { playSfx } from '../audio/sfx'
 import { Icon } from './Icon'
 import './Settings.css'
@@ -66,6 +66,13 @@ export function Settings({ rules, onChange, prefs, onChangePrefs, onClose, rules
 
         <section className="settings__section">
           <h3 className="settings__section-title">Gameplay</h3>
+
+          <Toggle
+            label="Start with Ignition"
+            help="Everyone is dealt an Ignition card, so nobody waits at the start line."
+            checked={!!draft.startIgnition}
+            onChange={(v) => set('startIgnition', v)}
+          />
 
           <Toggle
             label="Scry draw"
@@ -136,6 +143,16 @@ export function Settings({ rules, onChange, prefs, onChangePrefs, onClose, rules
 
         <section className="settings__section">
           <h3 className="settings__section-title">Interface</h3>
+
+          <Toggle
+            label="How-to-play tips"
+            help="Walk through a game with tips that point at what to play. They switch off after your first game."
+            checked={prefsDraft.coach}
+            onChange={(v) => {
+              if (v) saveCoachSeen([]) // back on = the whole walkthrough again
+              setPref('coach', v)
+            }}
+          />
 
           <Toggle
             label="Auto-hide card labels"

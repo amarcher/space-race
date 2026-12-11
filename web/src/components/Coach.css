@@ -1,0 +1,108 @@
+/* First-visit tips (Coach.tsx). Same voice as the table's "Nothing to play"
+   banner: warm dark glass, a gold edge, the display face for anything loud.
+   Above the table and its cards (bodies sit under 60), below takeovers (68+). */
+
+.coach-ring {
+  position: fixed;
+  z-index: 64;
+  pointer-events: none;
+  border-radius: 14px;
+  border: 3px solid #ffd76a;
+  box-shadow: 0 0 0 4px rgba(255, 215, 106, 0.18), 0 0 28px rgba(255, 200, 90, 0.55);
+  animation: coachRing 1.6s ease-in-out infinite;
+}
+@keyframes coachRing { 50% { box-shadow: 0 0 0 9px rgba(255, 215, 106, 0.06), 0 0 40px rgba(255, 200, 90, 0.7); } }
+
+/* the hand card a tip is about, in front of the fan (physics.ts writes each
+   body's z-index inline every frame; a drag (400) and a flight (300) still win).
+   It wears the table's own "play this" glow, which turns with the card, instead
+   of a square ring round its tilted bounding box. The deck has its own glow. */
+.sp-body.coach-target { z-index: 200 !important; }
+.sp-body.coach-target .sp-body__face { box-shadow: 0 0 0 3px var(--sp-gold), 0 0 26px rgba(255, 210, 90, 0.85); animation: spHint 1.2s ease-in-out infinite; }
+
+.coach-tip {
+  position: fixed;
+  z-index: 65;
+  display: grid;
+  gap: 10px;
+  padding: 13px 14px 11px;
+  border-radius: 16px;
+  background: #15110b;
+  border: 1px solid #a88d55;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  color: #f5ecd9;
+  animation: coachIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* the discard tip says what the "Nothing to play" banner says, so it stands in for it */
+body:has(.coach-tip--discard) .sp-stuck { display: none; }
+.coach-tip--above { transform-origin: 50% 100%; }
+.coach-tip--below { transform-origin: 50% 0; }
+@keyframes coachIn { from { opacity: 0; transform: scale(0.94); } }
+
+.coach-tip__arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: #15110b;
+  border: 1px solid #a88d55;
+}
+.coach-tip--above .coach-tip__arrow { bottom: -7.5px; border-top: 0; border-left: 0; }
+.coach-tip--below .coach-tip__arrow { top: -7.5px; border-bottom: 0; border-right: 0; }
+
+.coach-tip__text { margin: 0; font: 600 15px/1.35 Inter, system-ui; }
+.coach-tip__actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+.coach-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  font: 700 14px/1 var(--font-display);
+  background: linear-gradient(180deg, #ffe79a, #ffc54a);
+  color: #1a1205;
+  cursor: pointer;
+}
+.coach-btn--small { min-height: 36px; padding: 0 14px; font-size: 13px; }
+.coach-btn--quiet { background: none; color: #b9ab92; padding: 0 6px; font: 600 13px/1 Inter, system-ui; }
+.coach-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 3px; }
+
+/* ── the welcome card ─────────────────────────────────────────────────────── */
+.coach-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 66;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 4, 12, 0.62);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: coachFade 300ms ease both;
+}
+@keyframes coachFade { from { opacity: 0; } }
+.coach-welcome__card {
+  width: min(380px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 22px 18px;
+  border-radius: 22px;
+  background: rgba(14, 12, 26, 0.96);
+  border: 1px solid rgba(255, 214, 120, 0.4);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  color: #f5ecd9;
+  text-align: center;
+  animation: coachIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both 80ms;
+}
+.coach-welcome__ship { width: 72px; height: auto; rotate: -20deg; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); }
+.coach-welcome__card h2 { margin: 4px 0 0; font: 800 24px/1.15 var(--font-display); color: #ffd76a; text-wrap: balance; }
+.coach-welcome__card p { margin: 0; font: 500 15px/1.45 Inter, system-ui; text-wrap: pretty; }
+.coach-welcome__sub { color: #b9ab92; font-size: 14px !important; }
+.coach-welcome__actions { display: grid; gap: 4px; justify-items: center; margin-top: 8px; width: 100%; }
+.coach-welcome__actions .coach-btn--go { min-height: 48px; width: 100%; font-size: 17px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-ring, .coach-tip, .sp-body.coach-target .sp-body__face, .coach-welcome, .coach-welcome__card { animation: none; }
+}
