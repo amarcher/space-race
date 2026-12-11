@@ -38,6 +38,8 @@ interface WinTakeoverProps {
   state: GameState
   onDone: () => void // "race again"
   onDismiss?: () => void // close to inspect the final board
+  /** brought back from the board (the trophy button): straight to the results, no clip or fanfare */
+  reopened?: boolean
 }
 
 /**
@@ -47,12 +49,12 @@ interface WinTakeoverProps {
  * Race Again. z-index 72 — above the Slingshot hero (70) and CardTakeover (68).
  * Reduced motion: no clip; the poster still and the results, at once.
  */
-export function WinTakeover({ state, onDone, onDismiss }: WinTakeoverProps) {
+export function WinTakeover({ state, onDone, onDismiss, reopened = false }: WinTakeoverProps) {
   const humanWon = state.winner === 0
   const aiWon = state.winner === 1
   const variant: WinVariant = humanWon ? 'win' : 'lose'
-  const [phase, setPhase] = useState<'hero' | 'tally'>(prefersReducedMotion() ? 'tally' : 'hero')
-  const [still, setStill] = useState(prefersReducedMotion()) // show the poster instead of the clip
+  const [phase, setPhase] = useState<'hero' | 'tally'>(reopened || prefersReducedMotion() ? 'tally' : 'hero')
+  const [still, setStill] = useState(reopened || prefersReducedMotion()) // show the poster instead of the clip
   const [src] = useState(() => endClipSrc(variant))
   const poster = END_POSTER[variant]
 
@@ -62,7 +64,7 @@ export function WinTakeover({ state, onDone, onDismiss }: WinTakeoverProps) {
   // audio + buzz, once (StrictMode-safe)
   const audioFired = useRef(false)
   useEffect(() => {
-    if (audioFired.current) return
+    if (audioFired.current || reopened) return
     audioFired.current = true
     playSfx(humanWon ? 'win-takeover' : 'lose-takeover')
     if (humanWon) hapticWin()
@@ -94,7 +96,7 @@ export function WinTakeover({ state, onDone, onDismiss }: WinTakeoverProps) {
   // one view per round, once the offer is actually on screen
   const offerSeen = useRef(false)
   useEffect(() => {
-    if (phase !== 'tally' || !DECK_OFFER || offerSeen.current) return
+    if (phase !== 'tally' || !DECK_OFFER || offerSeen.current || reopened) return
     offerSeen.current = true
     gaEvent('deck_offer_view', { from: 'end_screen', outcome: variant })
   }, [phase, variant])

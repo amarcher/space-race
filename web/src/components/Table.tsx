@@ -7,7 +7,6 @@ import {
   createGame,
   drawReveal,
   legalMoves,
-  scoreRound,
   slingshotReward,
   type GameRules,
   type GameState,
@@ -25,13 +24,11 @@ import { useBackHandler } from '../native/backButton'
 import { useMuted } from '../audio/useMuted'
 import { type BurstType, useBurstLayer } from './BurstLayer'
 import { Card } from './Card'
-import { Icon, type IconName } from './Icon'
+import { Icon } from './Icon'
 import { AudioDebug } from './AudioDebug'
-import { PlayerTag } from './PlayerTag'
 import { CardTakeover, type TakeoverVariant } from './CardTakeover'
 import { DragLayer, useCardDrag } from './DragLayer'
 import { FlightLayer, useFlights } from './FlightLayer'
-import { whoFor } from './GameLog'
 import { SlingshotOverlay } from './SlingshotOverlay'
 import { TableView } from './TableView'
 import { WinTakeover } from './WinTakeover'
@@ -42,6 +39,8 @@ import { prefersReducedMotion, type Rect } from '../motion'
 import { Body, World } from './space/physics'
 import { centreOf, landingPoint, printedFace, SpaceTable, useSpaceSizes } from './space/SpaceTable'
 import { SPACE_TABLE } from './space/flag'
+import { Coach } from './Coach'
+import { gaEvent } from '../ga'
 import './Table.css'
 
 const DRAW_DELAY = 480
@@ -723,7 +722,19 @@ export function Table({
     if (roundCounted.current) return
     roundCounted.current = true
     setGamesPlayed(bumpGamesPlayed())
+    gaEvent('game_end', { outcome: state.winner === 0 ? 'win' : state.winner === 1 ? 'lose' : 'draw' })
   }, [state.phase])
+
+  // GA4: a round counts as started once you've made your first draw in it
+  const roundStarted = useRef(false)
+  useEffect(() => {
+    if (state.phase === 'roundOver') roundStarted.current = false
+    else if (!roundStarted.current && state.turn === 0 && state.phase === 'play') {
+      roundStarted.current = true
+      gaEvent('game_start', { first_visit: prefs.coach })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state])
 
   // card-name overlays: on until the auto-hide preference kicks in (you know
   // the cards by art after LABEL_HIDE_GAMES rounds; flip the setting off to
@@ -1330,6 +1341,24 @@ export function Table({
         <ScryChooser cards={state.scry} onPick={pickScry} disabled={animating} catchUp={state.catchUpScry} />
       )}
 
+      {/* first-visit tips (prefs.coach); the space table only, and never in a
+          dev preview or staged screenshot frame */}
+      {SPACE_TABLE && prefs.coach && !DEV_PARAMS && (
+        <Coach
+          state={state}
+          moves={moves}
+          quiet={
+            animating || !!takeover || !!slingshot || winTakeoverShown || settingsOpen || restartConfirm || !!selectedUid
+          }
+          onOff={(reason) => {
+            if (reason === 'done') gaEvent('tutorial_complete')
+            const next = { ...prefs, coach: false }
+            savePrefs(next)
+            setPrefs(next)
+          }}
+        />
+      )}
+
       {/* restart guard: explicit yes/no before throwing away a game in progress */}
       {restartConfirm && (
         <div className="confirm" onClick={() => setRestartConfirm(false)}>
@@ -1411,19 +1440,13 @@ export function Table({
 
       {/* Win takeover: shown first on roundOver; player hits play-again to start a new round.
           Alternatively they can dismiss it and inspect the board, then open scoreboard. */}
+      {/* The × (top right, where the menu button sits) just reveals the final
+          board; the trophy button brings the results back, without the clip. */}
       {!previewState && state.phase === 'roundOver' && winTakeoverShown && (
-        <WinTakeover
-          state={state}
-          onDone={newRound}
-          onDismiss={() => {
-            setWinTakeoverShown(false)
-            setScoreboardOpen(true)
-          }}
-        />
+        <WinTakeover state={state} onDone={newRound} onDismiss={() => setWinTakeoverShown(false)} />
       )}
-      {/* Scoreboard: shown after the takeover if the player wants to inspect the board */}
-      {state.phase === 'roundOver' && !winTakeoverShown && scoreboardOpen && (
-        <Scoreboard state={state} onNewRound={newRound} onClose={() => setScoreboardOpen(false)} />
+      {!previewState && state.phase === 'roundOver' && !winTakeoverShown && scoreboardOpen && (
+        <WinTakeover state={state} reopened onDone={newRound} onDismiss={() => setScoreboardOpen(false)} />
       )}
       {state.phase === 'roundOver' && !winTakeoverShown && !scoreboardOpen && (
         <button
@@ -1508,71 +1531,6 @@ function ScryChooser({
             </button>
           ))}
         </div>
-      </div>
-    </div>
-  )
-}
-
-function Scoreboard({
-  state,
-  onNewRound,
-  onClose,
-}: {
-  state: GameState
-  onNewRound: () => void
-  onClose: () => void
-}) {
-  const scores = scoreRound(state)
-  // map the score-line glyphs returned by engine.ts (untouched) → bespoke SVG.
-  // The ⚡/🏁/🏆 rows only appear under NAVIGATOR'S LEDGER (slingshots and the
-  // Mille Bornes trip bonuses); classic scoring uses just the first two.
-  const scoreIcon: Record<string, IconName> = {
-    '🚀': 'thrust',
-    '🛡️': 'shield',
-    '⚡': 'bolt',
-    '🏁': 'gate',
-    '🏆': 'trophy',
-  }
-  return (
-    // click the backdrop (outside the card) to dismiss and inspect the final board
-    <div className="scoreboard" onClick={onClose}>
-      <div className="scoreboard__card" onClick={(e) => e.stopPropagation()}>
-        <button
-          className="scoreboard__close"
-          onClick={onClose}
-          title="Close (view the board)"
-          aria-label="Close results and view the board"
-        >
-          ✕
-        </button>
-        <div className="scoreboard__trophy" aria-label={state.winner != null ? `${state.players[state.winner].name} wins` : 'Round over'}>
-          <span className="scoreboard__trophy-icon" aria-hidden><Icon name="trophy" size={52} /></span>
-          {state.winner != null && (
-            <span className="scoreboard__winner"><PlayerTag who={whoFor(state.winner)} /></span>
-          )}
-        </div>
-        <div className="scoreboard__cols">
-          {scores.map((s) => (
-            <div key={s.seat} className={`scorecol ${state.winner === s.seat ? 'scorecol--win' : ''}`}>
-              <h3 aria-label={s.name}><PlayerTag who={whoFor(s.seat)} /></h3>
-              <ul>
-                {s.lines.map((l, i) => (
-                  <li key={i} title={l.label}>
-                    <span aria-hidden><Icon name={scoreIcon[l.icon] ?? 'thrust'} /></span>
-                    <b>{l.points}</b>
-                  </li>
-                ))}
-              </ul>
-              <div className="scorecol__total" title="Total">
-                <span aria-hidden><Icon name="trophy" /></span>
-                <b>{s.total}</b>
-              </div>
-            </div>
-          ))}
-        </div>
-        <button className="btn btn--play btn--bigicon btn--big" onClick={onNewRound} title="Play again" aria-label="Play again">
-          <Icon name="restart" />
-        </button>
       </div>
     </div>
   )

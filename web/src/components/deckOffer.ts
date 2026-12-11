@@ -17,9 +17,4 @@ export const deckUrl = (from: 'end_screen' | 'menu') =>
 
 export const DECK_PRICE = `$${(UNIT_PRICE_CENTS / 100).toFixed(2)}`
 
-type Gtag = (...args: unknown[]) => void
-/** GA4 event, when gtag is on the page (web + iOS; never the Android ships). */
-export function gaEvent(name: string, params: Record<string, unknown>) {
-  const gtag = (window as { gtag?: Gtag }).gtag
-  if (typeof gtag === 'function') gtag('event', name, params)
-}
+export { gaEvent } from '../ga'

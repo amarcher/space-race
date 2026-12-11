@@ -604,6 +604,7 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
           return (
             <div
               key={b.id}
+              data-uid={b.id}
               className="sp-body"
               style={{ width: b.w }}
               ref={(el) => {

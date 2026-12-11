@@ -17,7 +17,7 @@ const STORAGE_KEY = 'spacerace:rules'
 
 /** The out-of-the-box mode for players with no saved settings: scry on, at the
  * two-card reveal (scryReveal omitted → SCRY_REVEAL = 2). */
-const FACTORY_RULES: Partial<GameRules> = { scry: true }
+const FACTORY_RULES: Partial<GameRules> = { scry: true, startIgnition: true }
 
 /** Read the persisted gameplay-mode preference, resolved to a full GameRules. */
 export function loadRules(): GameRules {
@@ -26,7 +26,8 @@ export function loadRules(): GameRules {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return resolveRules(FACTORY_RULES)
     const parsed = JSON.parse(raw) as Partial<GameRules>
-    return resolveRules(parsed)
+    // added after launch: on for saved players too, until they switch it off
+    return resolveRules({ startIgnition: true, ...parsed })
   } catch {
     return resolveRules(FACTORY_RULES)
   }

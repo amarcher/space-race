@@ -18,21 +18,51 @@ export interface Prefs {
    * is empty — there's no pickup decision to make. Off by default so new
    * players still learn that a turn begins with a draw. */
   autoDraw: boolean
+  /** how-to-play tips (Coach.tsx). On for a first visit — nobody has finished a
+   * round on this device yet — and switched off when that first round ends or
+   * the player skips them; Settings turns them back on. */
+  coach: boolean
 }
 
 export const DEFAULT_PREFS: Prefs = {
   autoHideLabels: true,
   autoDraw: false,
+  coach: false,
+}
+
+/** Defaults for this device: the tips start on only for a first-time player. */
+function defaults(): Prefs {
+  return { ...DEFAULT_PREFS, coach: loadGamesPlayed() === 0 }
 }
 
 export function loadPrefs(): Prefs {
   if (typeof localStorage === 'undefined') return { ...DEFAULT_PREFS }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { ...DEFAULT_PREFS }
-    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<Prefs>) }
+    if (!raw) return defaults()
+    return { ...defaults(), ...(JSON.parse(raw) as Partial<Prefs>) }
   } catch {
-    return { ...DEFAULT_PREFS }
+    return defaults()
+  }
+}
+
+const COACH_SEEN_KEY = 'spacerace:coachSeen'
+
+/** Tips already shown (each one shows once). */
+export function loadCoachSeen(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(COACH_SEEN_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function saveCoachSeen(seen: string[]): void {
+  try {
+    localStorage.setItem(COACH_SEEN_KEY, JSON.stringify(seen))
+  } catch {
+    // ignore
   }
 }
 
