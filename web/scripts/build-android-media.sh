@@ -103,6 +103,7 @@ pending=()
 for dir in "${SRC_DIRS[@]}"; do
   for src in "$ROOT/public/$dir"/*.mp4; do
     [[ -e "$src" ]] || continue
+    [[ "$src" == *.wide.* ]] && continue   # landscape heroes are web-only
     out="$OUT/$dir/$(basename "$src")"
     [[ -f "$out" && "$out" -nt "$src" ]] && continue
     pending+=("$src|$out")
@@ -123,9 +124,12 @@ echo "==> Android media set: $(du -sh "$OUT" | cut -f1)  (H.264 portrait source:
 if [[ "${1:-}" == "--swap" ]]; then
   ANDROID_PUBLIC="$ROOT/android/app/src/main/assets/public"
   [[ -d "$ANDROID_PUBLIC" ]] || { echo "run 'npx cap sync android' first ($ANDROID_PUBLIC missing)" >&2; exit 1; }
+  # Landscape (.wide) heroes are web-only (and the rot90 encode assumes portrait).
+  find "$ANDROID_PUBLIC" -name '*.wide.*' -type f -print -delete | sed 's#^#  dropped #'
   echo "==> Swapping Android media into the Android bundle"
   for dir in "${SRC_DIRS[@]}"; do
     for f in "$OUT/$dir"/*.mp4; do
+      [[ "$f" == *.wide.* ]] && continue
       dest="$ANDROID_PUBLIC/$dir/$(basename "$f")"
       [[ -f "$dest" ]] || { echo "unexpected: $dest not in Android bundle" >&2; exit 1; }
       cp "$f" "$dest"
