@@ -7,6 +7,7 @@ import { prefersReducedMotion } from '../motion'
 import { Icon, type IconName } from './Icon'
 import { RaceTrack } from './RaceTrack'
 import { END_POSTER, endClipSrc, warmEndClips } from './endClips'
+import { DECK_OFFER, DECK_PRICE, deckUrl, gaEvent } from './deckOffer'
 import './WinTakeover.css'
 
 /** Score-line glyphs from engine.ts → the app's own SVG set. The ⚡/🏁/🏆 rows
@@ -89,6 +90,14 @@ export function WinTakeover({ state, onDone, onDismiss }: WinTakeoverProps) {
     el.muted = true
     el.defaultMuted = true
   }
+
+  // one view per round, once the offer is actually on screen
+  const offerSeen = useRef(false)
+  useEffect(() => {
+    if (phase !== 'tally' || !DECK_OFFER || offerSeen.current) return
+    offerSeen.current = true
+    gaEvent('deck_offer_view', { from: 'end_screen', outcome: variant })
+  }, [phase, variant])
 
   const scores = scoreRound(state)
   const ledger = state.rules.ledgerScoring
@@ -190,6 +199,34 @@ export function WinTakeover({ state, onDone, onDismiss }: WinTakeoverProps) {
               </button>
             )}
           </div>
+
+          {DECK_OFFER && (
+            <a
+              className="wt__deck"
+              href={deckUrl('end_screen')}
+              target="_blank"
+              rel="noopener"
+              onClick={() => gaEvent('deck_offer_click', { from: 'end_screen', outcome: variant })}
+            >
+              {/* the shop's 3D tuck box, small (faces from public/shop/scroll) */}
+              <span className="wt__tuck" aria-hidden>
+                <span className="wt__tuck-box">
+                  <span className="wt__tuck-f wt__tuck-f--back" />
+                  <span className="wt__tuck-f wt__tuck-f--left" />
+                  <span className="wt__tuck-f wt__tuck-f--right" />
+                  <span className="wt__tuck-f wt__tuck-f--top" />
+                  <span className="wt__tuck-f wt__tuck-f--front" />
+                </span>
+              </span>
+              <span className="wt__deck-text">
+                <strong>Have fun?</strong>
+                <span className="wt__deck-pitch">Bring it to the kitchen table.</span>
+                <span>{DECK_PRICE} · Free shipping available</span>
+              </span>
+              <span className="wt__deck-go">Get the deck</span>
+              <span className="wt__deck-arrow" aria-hidden>›</span>
+            </a>
+          )}
         </div>
       )}
     </div>

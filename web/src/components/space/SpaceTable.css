@@ -358,7 +358,7 @@
   grid-template-columns: repeat(3, 84px);
   gap: 8px;
 }
-.sp-menu button {
+.sp-menu button, .sp-menu__deck {
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -371,8 +371,11 @@
   cursor: pointer;
 }
 .sp-menu button.on { color: var(--sp-gold); }
-.sp-menu button small { font: 600 12px/1 Inter, system-ui; color: var(--sp-ink-dim); }
-.sp-menu button:active { background: rgba(255, 214, 120, 0.16); }
+.sp-menu button small, .sp-menu__deck small { font: 600 12px/1 Inter, system-ui; color: var(--sp-ink-dim); }
+.sp-menu button:active, .sp-menu__deck:active { background: rgba(255, 214, 120, 0.16); }
+/* the shop link: a tile like the rest, gold so it reads as the one way out */
+.sp-menu__deck { text-decoration: none; color: var(--sp-gold); }
+.sp-menu__deck:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 .sp-log {
   position: fixed;
