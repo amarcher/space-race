@@ -82,8 +82,8 @@ const WIDE_HERO_KINDS = new Set<string>([
   // distance
   'warp-200',
   // Slingshot cinematics are keyed by their file base (`ace-pilot.slingshot`, …)
-  'ace-pilot.slingshot', 'antimatter-fuel-cell.slingshot',
-  // (both rescue-shuttle Slingshots: first takes held back, portrait for now)
+  'ace-pilot.slingshot', 'antimatter-fuel-cell.slingshot', 'diamond-thruster.slingshot',
+  'rescue-shuttle.vs-black-hole.slingshot', 'rescue-shuttle.vs-tractor-beam.slingshot',
 ])
 
 // Web only for now: the app bundles leave the .wide files out (see the swap
