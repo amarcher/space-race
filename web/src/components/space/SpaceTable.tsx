@@ -386,10 +386,11 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
     human.hand.forEach((c) => {
       const b = world.bodies.get(c.uid)
       if (!b) return
-      b.dim = play.yourTurn && !playable.has(c.uid)
-      b.hint = fix.has(c.uid) && !b.dim
+      // nothing playable at all: every card is a discard choice, so none dims
+      b.dim = play.yourTurn && !play.mustDiscard && !playable.has(c.uid)
+      b.hint = fix.has(c.uid) && playable.has(c.uid)
     })
-  }, [human, play.moves, play.yourTurn, world])
+  }, [human, play.moves, play.yourTurn, play.mustDiscard, world])
 
   // tap-to-read: the selected card lifts to the middle; deselect puts it back
   useEffect(() => {
@@ -562,6 +563,9 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
               />
             ))}
             {!top && <span className="sp-discard__ring" />}
+            {/* a bin on top says "out of play", so a discarded hazard never reads as one you're under;
+                tilted to match the top card (always 3deg, from the rotation above) */}
+            <span className="sp-discard__bin" aria-hidden="true" style={top ? { rotate: '3deg' } : undefined}><Icon name="bin" /></span>
           </div>
         </div>
 
@@ -580,9 +584,10 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
         )}
       </main>
 
-      {/* Nothing playable: say so, and point at the discard pile. The dimmed hand
+      {/* Nothing playable: say so, and point at the discard pile. A dimmed hand
           and the pile's glow alone read as "something is wrong", not as "discard
-          one" (owner, 2026-11-01, stuck under two hazards in Draw Two). */}
+          one" (owner, 2026-11-01, stuck under two hazards in Draw Two). Since
+          2026-12-14 the hand stays bright and each card wears a faint bin. */}
       {play.mustDiscard && !play.animating && !over && (
         <div className="sp-stuck" role="status">
           <span className="sp-stuck__word">Nothing to play</span>
@@ -597,7 +602,7 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
         </span>
       )}
 
-      <div className="sp-bodies">
+      <div className={`sp-bodies ${play.mustDiscard && !play.animating && !over ? 'sp-bodies--stuck' : ''}`}>
         {selected && <div className="sp-scrim" onClick={() => play.setSelectedUid(null)} />}
         {bodies.map((b) => {
           const mine = !b.id.startsWith('fly:')
@@ -627,6 +632,7 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
                 <span className="sp-body__gloss" />
               </span>
               <span className="sp-body__shade" />
+              {mine && <span className="sp-body__bin" aria-hidden="true"><Icon name="bin" /></span>}
             </div>
           )
         })}
