@@ -39,6 +39,15 @@ android {
             }
         }
     }
+    // Landscape hero clips for tablets only (see wideclips/build.gradle).
+    assetPacks = [":wideclips"]
+    bundle {
+        deviceTargetingConfig = file('device_targeting_config.xml')
+        deviceGroup {
+            enableSplit = true
+            defaultGroup = "other"
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

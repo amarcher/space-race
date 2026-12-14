@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Device groups for asset-pack targeting (the wideclips pack).
+  "tablet": no telephony. Every phone has it; Wi-Fi tablets and Chromebooks
+  don't, so phones can never receive the landscape clips. Cellular tablets
+  miss out and keep the portrait clips; add them here by brand/device id
+  (from Play Console's device catalog) if that matters.
+-->
+<config:device-targeting-config xmlns:config="http://schemas.android.com/apk/config">
+    <config:device-group name="tablet">
+        <config:device-selector>
+            <config:forbidden-system-feature name="android.hardware.telephony"/>
+        </config:device-selector>
+    </config:device-group>
+</config:device-targeting-config>

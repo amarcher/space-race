@@ -7,7 +7,7 @@
 // and the takeover plays from the in-memory object URL: zero network at the
 // moment it matters. ~1MB each on phones, ~3-6MB on wide screens.
 
-import { Capacitor } from '@capacitor/core'
+import { wideAvailable, wideUrl } from '../game/wideClips'
 
 // BUMP whenever a clip/poster is re-exported (stale byte ranges otherwise).
 const ASSET_V = '?v=5'
@@ -15,19 +15,17 @@ const WIDE_MIN_PX = 768
 
 // A landscape screen gets the 16:9 cut (`.wide.hero.mp4`): the portrait hero
 // cover-cropped onto it keeps only a thin middle strip, blown up and soft.
-// Web only for now: the app bundles leave the .wide files out (see the swap
-// steps in scripts/build-hevc.sh and build-android-media.sh), so the native
-// apps keep the portrait heroes. Tablets could stream these from the web later.
-const landscape = () =>
-  typeof window !== 'undefined' && !Capacitor.isNativePlatform() && window.innerWidth > window.innerHeight
+// Web, or tablets' local copies in the app (see game/wideClips.ts).
 
 // Which outcomes have a 16:9 cut (both, since the second takes: the first win
 // had the pilot's fist through the canopy and the first lose ship morphed).
 const WIDE_OUTCOMES = new Set<'win' | 'lose'>(['win', 'lose'])
-const wideFor = (outcome: 'win' | 'lose') => WIDE_OUTCOMES.has(outcome) && landscape()
+const wideFor = (outcome: 'win' | 'lose') => WIDE_OUTCOMES.has(outcome) && wideAvailable()
 
 const posterUrl = (outcome: 'win' | 'lose'): string =>
-  `/win/${outcome}-poster${wideFor(outcome) ? '.wide' : ''}.jpg${ASSET_V}`
+  wideFor(outcome)
+    ? wideUrl(`win/${outcome}-poster.wide.jpg${ASSET_V}`)
+    : `/win/${outcome}-poster.jpg${ASSET_V}`
 
 export const END_POSTER = {
   get win() { return posterUrl('win') },
@@ -36,8 +34,8 @@ export const END_POSTER = {
 
 const clipUrl = (outcome: 'win' | 'lose'): string => {
   const wide = typeof window !== 'undefined' && window.innerWidth >= WIDE_MIN_PX
-  const shape = wideFor(outcome) ? '.wide.hero' : wide ? '.hero' : ''
-  return `/win/${outcome}-hero${shape}.mp4${ASSET_V}`
+  if (wideFor(outcome)) return wideUrl(`win/${outcome}-hero.wide.hero.mp4${ASSET_V}`)
+  return `/win/${outcome}-hero${wide ? '.hero' : ''}.mp4${ASSET_V}`
 }
 
 const blobs = new Map<string, string>()

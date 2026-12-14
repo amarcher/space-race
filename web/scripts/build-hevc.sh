@@ -13,6 +13,9 @@
 # is hardware-dependent — so the swap happens only in the iOS copy step,
 # after `cap sync ios`, replacing same-named files.
 #
+# The landscape (.wide) heroes are encoded too, but ship to iPads only, as
+# data sets in the asset catalog (see the end of --swap).
+#
 # Output is derived and gitignored; encodes are incremental (skipped when the
 # output is newer than its source), so a clean re-run only pays for new clips.
 set -euo pipefail
@@ -48,7 +51,6 @@ echo "==> Encoding HEVC variants into $OUT (CRF $CRF, incremental)"
 pending=()
 for dir in "${SRC_DIRS[@]}"; do
   for src in "$ROOT/public/$dir"/*.hero.mp4; do
-    [[ "$src" == *.wide.* ]] && continue   # landscape heroes are web-only
     out="$OUT/$dir/$(basename "$src")"
     [[ -f "$out" && "$out" -nt "$src" ]] && continue
     pending+=("$src|$out")
@@ -67,8 +69,9 @@ echo "==> HEVC hero set: $(du -sh "$OUT" | cut -f1)  (H.264 hero source: $(du -c
 if [[ "${1:-}" == "--swap" ]]; then
   IOS_PUBLIC="$ROOT/ios/App/App/public"
   [[ -d "$IOS_PUBLIC" ]] || { echo "run 'npx cap sync ios' first ($IOS_PUBLIC missing)" >&2; exit 1; }
-  # Landscape (.wide) heroes are web-only: the app plays the portrait ones.
-  find "$IOS_PUBLIC" -name '*.wide.*' -type f -print -delete | sed 's#^#  dropped #'
+  # Landscape (.wide) heroes go to iPads only: out of the shared web bundle and
+  # into iPad-only data sets (see below).
+  find "$IOS_PUBLIC" -name '*.wide.*' -type f -delete
   echo "==> Swapping HEVC hero clips into iOS bundle"
   for dir in "${SRC_DIRS[@]}"; do
     for f in "$OUT/$dir"/*.hero.mp4; do
@@ -79,4 +82,30 @@ if [[ "${1:-}" == "--swap" ]]; then
     done
   done
   echo "==> iOS web bundle now $(du -sh "$IOS_PUBLIC" | cut -f1)"
+
+  # iPad-only data sets for the landscape clips. App thinning drops them from
+  # iPhone downloads; the WideClips plugin (SceneDelegate.swift) unpacks them on
+  # iPad. Data set names can't hold "/", so cards/video/x becomes cards~video~x.
+  # A manifest data set lists them; its absence is how an iPhone knows to stay
+  # portrait. Generated, gitignored.
+  SETS="$ROOT/ios/App/App/Assets.xcassets/WideClips"
+  rm -rf "$SETS"; mkdir -p "$SETS"
+  printf '{"info":{"author":"xcode","version":1}}\n' > "$SETS/Contents.json"
+  add_set() {  # <name> <file>
+    local d="$SETS/$1.dataset"; mkdir -p "$d"; cp "$2" "$d/"
+    printf '{"data":[{"filename":"%s","idiom":"ipad"}],"info":{"author":"xcode","version":1}}\n' "$(basename "$2")" > "$d/Contents.json"
+  }
+  paths=()
+  for dir in "${SRC_DIRS[@]}"; do
+    for f in "$OUT/$dir"/*.wide.hero.mp4 "$ROOT/public/$dir"/*.wide.jpg; do
+      [[ -e "$f" ]] || continue
+      rel="$dir/$(basename "$f")"
+      add_set "${rel//\//~}" "$f"
+      paths+=("\"$rel\"")
+    done
+  done
+  manifest="$(mktemp -d)/wide-manifest.json"
+  (IFS=,; printf '[%s]\n' "${paths[*]}") > "$manifest"
+  add_set "wide-manifest" "$manifest"
+  echo "==> iPad-only landscape clips: ${#paths[@]} files, $(du -sh "$SETS" | cut -f1)"
 fi

@@ -6,3 +6,5 @@ dev-dist
 .vercel
 ios-hevc
 android-media
+ios/App/App/Assets.xcassets/WideClips
+android/wideclips/src
