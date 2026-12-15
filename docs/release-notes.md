@@ -16,13 +16,16 @@ strings should say so too. Two files to change, both in `web/`:
 
 ## 1.4.3 · build 26 — How to play, and wide clips on tablets
 
-**Status:** cut 2026-12-14. The Play AAB and the Amazon APK are built and
-signed, in `~/SpaceRace-releases/`. iOS build 26 was archived with Xcode 27.3,
-exported under the owner's Xcode Apple ID session, and uploaded to App Store
-Connect on 2026-12-15 (delivery d4ec2d91). The API key 5DX942JPTZ can't use
-cloud-managed distribution certificates, so `ios-release.sh --signed` fails at
-export. Export without the key's auth arguments instead. Not yet submitted to
-any store.
+**Status:** App Store 1.4.3 / build 26 is WAITING_FOR_REVIEW (review
+submission e787faa8, sent 2026-12-15 through the App Store Connect API after
+the owner played build 26 on an iPhone and an older iPad). It is released
+automatically after approval. The App Store screenshots were refreshed for
+this version because the empty discard pile now shows a bin. Play and Amazon:
+the signed AAB and APK are in `~/SpaceRace-releases/`, waiting on the device
+checks. iOS export note: API key 5DX942JPTZ can't use cloud-managed
+distribution certificates, so `ios-release.sh --signed` fails at export.
+Export under the owner's Xcode Apple ID session (no key auth arguments), then
+upload with altool.
 
 What's New (store copy):
 
