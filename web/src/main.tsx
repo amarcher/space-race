@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import App from './App'
+import { initWideClips } from './game/wideClips'
 import './index.css'
 
 // Register the PWA service worker on WEB ONLY. Inside the native iOS app
@@ -13,6 +14,9 @@ if (!Capacitor.isNativePlatform()) {
     registerSW({ immediate: true })
   })
 }
+
+// Tablets in the app: find the landscape clips shipped with it (no-op on web).
+void initWideClips()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

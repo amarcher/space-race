@@ -58,6 +58,9 @@
 # its own portrait HEVC set from build-hevc.sh, since Apple silicon decodes
 # portrait in hardware natively.
 #
+# The landscape (.wide) heroes are encoded to HEVC as they are (already
+# 1920x1080, no rotation) and ship to tablets only; see the end of --swap.
+#
 # Output is derived and gitignored; encodes are incremental (skipped when the
 # output is newer than its source), so a clean re-run only pays for new clips.
 set -euo pipefail
@@ -81,6 +84,15 @@ encode_one() {
   local crf="$STD_CRF"
   [[ "$src" == *.hero.mp4 ]] && crf="$HERO_CRF"
 
+  # Landscape (.wide) heroes are already 1920x1080: HEVC, no rotation needed.
+  if [[ "$src" == *.wide.* ]]; then
+    ffmpeg -y -v error -i "$src" -c:v libx265 -crf "$HERO_CRF" -preset medium -tag:v hvc1 \
+      -x265-params log-level=error -movflags +faststart -c:a copy "$tmp"
+    mv "$tmp" "$out"
+    echo "  $(basename "$out"): $(du -h "$src" | cut -f1) -> $(du -h "$out" | cut -f1)"
+    return
+  fi
+
   # hvc1 tag: keeps the file playable on Apple players too, and AWV is happy either way.
   ffmpeg -y -v error -i "$src" \
     -vf transpose=1 \
@@ -103,7 +115,6 @@ pending=()
 for dir in "${SRC_DIRS[@]}"; do
   for src in "$ROOT/public/$dir"/*.mp4; do
     [[ -e "$src" ]] || continue
-    [[ "$src" == *.wide.* ]] && continue   # landscape heroes are web-only
     out="$OUT/$dir/$(basename "$src")"
     [[ -f "$out" && "$out" -nt "$src" ]] && continue
     pending+=("$src|$out")
@@ -124,8 +135,9 @@ echo "==> Android media set: $(du -sh "$OUT" | cut -f1)  (H.264 portrait source:
 if [[ "${1:-}" == "--swap" ]]; then
   ANDROID_PUBLIC="$ROOT/android/app/src/main/assets/public"
   [[ -d "$ANDROID_PUBLIC" ]] || { echo "run 'npx cap sync android' first ($ANDROID_PUBLIC missing)" >&2; exit 1; }
-  # Landscape (.wide) heroes are web-only (and the rot90 encode assumes portrait).
-  find "$ANDROID_PUBLIC" -name '*.wide.*' -type f -print -delete | sed 's#^#  dropped #'
+  # Landscape (.wide) files go to tablets only (below), never the shared bundle.
+  find "$ANDROID_PUBLIC" -name '*.wide.*' -type f -delete
+  rm -rf "$ANDROID_PUBLIC/wide"
   echo "==> Swapping Android media into the Android bundle"
   for dir in "${SRC_DIRS[@]}"; do
     for f in "$OUT/$dir"/*.mp4; do
@@ -136,4 +148,30 @@ if [[ "${1:-}" == "--swap" ]]; then
     done
   done
   echo "==> Android web bundle now $(du -sh "$ANDROID_PUBLIC" | cut -f1)"
+
+  # The landscape clips, served to the web layer as /wide/… (game/wideClips.ts
+  # looks for /wide/manifest.json). Google Play: the wideclips install-time
+  # asset pack, under a #group_tablet folder so only the tablet device group
+  # (app/device_targeting_config.xml) receives them. Amazon: Fire tablets are
+  # all tablets and the store takes a plain APK (which can't carry asset packs),
+  # so the files go straight into the app's assets.
+  PACK="$ROOT/android/wideclips/src/main/assets/public/wide#group_tablet"
+  rm -rf "$ROOT/android/wideclips/src"
+  if grep -q '"appendUserAgent": *"SpaceRaceAmazon"' "$ROOT/android/app/src/main/assets/capacitor.config.json"; then
+    DEST="$ANDROID_PUBLIC/wide"; where="APK assets (Amazon)"
+    mkdir -p "$ROOT/android/wideclips/src/main/assets"   # the pack module still needs its folder
+  else
+    DEST="$PACK"; where="wideclips asset pack, tablets only (Play)"
+  fi
+  paths=()
+  for dir in "${SRC_DIRS[@]}"; do
+    mkdir -p "$DEST/$dir"
+    for f in "$OUT/$dir"/*.wide.hero.mp4 "$ROOT/public/$dir"/*.wide.jpg; do
+      [[ -e "$f" ]] || continue
+      cp "$f" "$DEST/$dir/"
+      paths+=("\"$dir/$(basename "$f")\"")
+    done
+  done
+  (IFS=,; printf '[%s]\n' "${paths[*]}") > "$DEST/manifest.json"
+  echo "==> Landscape clips: ${#paths[@]} files, $(du -sh "$DEST" | cut -f1), in the $where"
 fi

@@ -10,7 +10,7 @@
 // Use a web-friendly, loop-clean codec — VP9/WebM (alpha supported) or H.264/MP4.
 // Keep clips short (~2–4s), seamless, and small (these run on low-power tablets).
 
-import { Capacitor } from '@capacitor/core'
+import { wideAvailable, wideUrl } from './wideClips'
 
 export type CardArtState =
   | 'idle' // ambient loop — the card is "alive" at rest
@@ -64,7 +64,7 @@ const HERO_KINDS = new Set<string>([
  *  the takeover falls back to the standard cardVideo clip). */
 export function cardHeroVideo(kind: string | undefined): string | undefined {
   if (!kind || !HERO_KINDS.has(kind)) return undefined
-  if (WIDE_HERO_KINDS.has(kind) && isLandscape()) return `/cards/video/${kind}.wide.hero.mp4${ASSET_V}`
+  if (WIDE_HERO_KINDS.has(kind) && wideAvailable()) return wideUrl(`cards/video/${kind}.wide.hero.mp4${ASSET_V}`)
   return `/cards/video/${kind}.hero.mp4${ASSET_V}`
 }
 
@@ -86,11 +86,7 @@ const WIDE_HERO_KINDS = new Set<string>([
   'rescue-shuttle.vs-black-hole.slingshot', 'rescue-shuttle.vs-tractor-beam.slingshot',
 ])
 
-// Web only for now: the app bundles leave the .wide files out (see the swap
-// steps in scripts/build-hevc.sh and build-android-media.sh), so the native
-// apps keep the portrait heroes. Tablets could stream these from the web later.
-const isLandscape = () =>
-  typeof window !== 'undefined' && !Capacitor.isNativePlatform() && window.innerWidth > window.innerHeight
+// Where they come from (web, or the tablet copy inside the app) is wideClips.ts.
 
 // Safety kinds that ship a dedicated ~8s SLINGSHOT cinematic — the full-screen
 // "you dodged it" hero clip played (in place of the hazard-hit takeover) the
@@ -130,7 +126,7 @@ export function cardSlingshotVideo(safety: string | undefined, hazard?: string):
 export function cardSlingshotHeroVideo(safety: string | undefined, hazard?: string): string | undefined {
   const base = slingshotBase(safety, hazard)
   if (!base) return undefined
-  if (WIDE_HERO_KINDS.has(base) && isLandscape()) return `/cards/video/${base}.wide.hero.mp4${ASSET_V}`
+  if (WIDE_HERO_KINDS.has(base) && wideAvailable()) return wideUrl(`cards/video/${base}.wide.hero.mp4${ASSET_V}`)
   return `/cards/video/${base}.hero.mp4${ASSET_V}`
 }
 
