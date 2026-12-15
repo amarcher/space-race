@@ -37,6 +37,11 @@ KEYSTORE_PROPS="$ANDROID/keystore.properties"
 
 # Point Gradle at the JDK + SDK this machine actually has (Android Studio's
 # bundled JBR; the SDK under ~/Library/Android/sdk). Respect anything preset.
+# Gradle 8.14 cannot run on Java 25, which newer Android Studio bundles ("Unsupported
+# class file major version 69", 2026-12-14), so prefer Homebrew's JDK 21 when it exists.
+if [[ -z "${JAVA_HOME:-}" && -d /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ]]; then
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+fi
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 
