@@ -14,6 +14,57 @@ strings should say so too. Two files to change, both in `web/`:
 
 ---
 
+## 1.4.3 · build 26 — How to play, and wide clips on tablets
+
+**Status:** cut 2026-12-14. The Play AAB and the Amazon APK are built and
+signed, in `~/SpaceRace-releases/`. iOS build 26 was archived with Xcode 27.3,
+exported under the owner's Xcode Apple ID session, and uploaded to App Store
+Connect on 2026-12-15 (delivery d4ec2d91). The API key 5DX942JPTZ can't use
+cloud-managed distribution certificates, so `ios-release.sh --signed` fails at
+export. Export without the key's auth arguments instead. Not yet submitted to
+any store.
+
+What's New (store copy):
+
+> New to Space Race? Tips now walk first-time players through a round, pointing
+> at the card or pile to touch next (replay them from Settings). Everyone starts
+> with an Ignition in hand, so nobody waits at the start line. On tablets, the
+> card cinematics now play in wide landscape. The discard pile looks discarded,
+> and a new game always deals a fresh hand.
+
+### What's New — Google Play and Amazon (paste-ready, under 500 chars)
+
+```
+New to Space Race? Tips now walk first-time players through a round, pointing at the card or pile to touch next. Everyone starts with an Ignition in hand, so nobody waits at the start line. On tablets, the card cinematics play in wide landscape. The discard pile looks discarded, and a new game always deals a fresh hand.
+```
+
+In this build:
+
+- **How-to-play tips and Start with Ignition** (#263). The tips are on until a
+  first round ends on the device. Start with Ignition is on by default.
+- **Landscape hero clips on tablets** (#264, #265, #266). iPad gets them from
+  the asset catalog. On Android, Play serves the `wideclips` asset pack to
+  tablets only, and the Amazon APK carries them.
+- **The discard pile reads as discarded** (#267): greyed cards under a bin. When
+  nothing is playable, the hand stays bright with a faint bin on each card.
+- **A new game always redraws the hand** (#268). Before this fix, a new hand the
+  same size as the last one kept the old cards on screen until the first draw.
+- **The printed-deck offer** (#262) is web only. The apps skip the outbound
+  purchase link.
+
+### Submission checklist
+
+- [ ] Before you submit: check the App Thinning report (iPhone builds leave out
+      WideClips), run a Play internal test on a phone and on a tablet, and try a
+      Fire tablet.
+- [ ] iOS: attach build 26 to a 1.4.3 record, paste What's New, then submit.
+- [ ] Amazon: `./scripts/amazon-submit.sh` with
+      `~/SpaceRace-releases/amazon/space-race-1.4.3-vc26-amazon.apk`.
+- [ ] Play: upload `~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab`
+      in Play Console, paste What's New, then send for review.
+
+---
+
 ## 1.4.2 · build 25 — Made for iPhone Duo
 
 **Status:** submitted 2026-11-02. App Store 1.4.2 / build 25 is
