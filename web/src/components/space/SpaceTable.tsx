@@ -287,7 +287,7 @@ export function SpaceTable({ game, play, shaking }: { game: GameState; play: Spa
   const { world } = play
   useSyncExternalStore(
     (l) => world.subscribe(l),
-    () => world.bodies.size,
+    () => world.version,
   )
   const [menu, setMenu] = useState(false)
   const [drag, setDrag] = useState<{ uid: string; legal: Partial<Record<Zone, true>>; over: Zone | null } | null>(null)

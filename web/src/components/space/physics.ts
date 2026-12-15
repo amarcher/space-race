@@ -105,6 +105,10 @@ const step = (x: number, v: number, t: number, sp: Spring, dt: number, mul = 1):
 
 export class World {
   bodies = new Map<string, Body>()
+  /** bumps on every add/remove. React re-renders the cards from this, not from
+   *  bodies.size: a new game swaps a 6-card hand for another 6-card hand, so the
+   *  size never changed and the old hand stayed on screen until the first draw */
+  version = 0
   private listeners = new Set<() => void>()
   private raf = 0
   private last = 0
@@ -112,11 +116,15 @@ export class World {
 
   add(b: Body) {
     this.bodies.set(b.id, b)
+    this.version++
     this.emit()
     return b
   }
   remove(id: string) {
-    if (this.bodies.delete(id)) this.emit()
+    if (this.bodies.delete(id)) {
+      this.version++
+      this.emit()
+    }
   }
   /** hit-stop: freeze every card for a beat so an impact lands */
   freeze(ms: number) {
