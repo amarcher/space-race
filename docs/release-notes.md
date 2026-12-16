@@ -24,8 +24,8 @@ this version because the empty discard pile now shows a bin. Google Play
 1.4.3 / versionCode 26 was sent for review 2026-12-15 (the owner uploaded
 `~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab` in Play Console;
 the tablet-only `wideclips` targeting ships inside the AAB, so nothing is set
-in the console). Amazon: not yet submitted. `amazon-submit.sh` passed preflight
-but the session had no `AMAZON_CLIENT_ID` / `AMAZON_CLIENT_SECRET`. iOS export note: API key 5DX942JPTZ can't use cloud-managed
+in the console). Amazon Appstore 1.4.3 / versionCode 26 was submitted 2026-12-15 through
+`amazon-submit.sh` (edit `…c3d095dc2a814e37b194244063ca1dc1`). iOS export note: API key 5DX942JPTZ can't use cloud-managed
 distribution certificates, so `ios-release.sh --signed` fails at export.
 Export under the owner's Xcode Apple ID session (no key auth arguments), then
 upload with altool.
@@ -64,7 +64,7 @@ In this build:
       WideClips), run a Play internal test on a phone and on a tablet, and try a
       Fire tablet.
 - [x] iOS: attach build 26 to a 1.4.3 record, paste What's New, then submit.
-- [ ] Amazon: `./scripts/amazon-submit.sh` with
+- [x] Amazon: `./scripts/amazon-submit.sh` with
       `~/SpaceRace-releases/amazon/space-race-1.4.3-vc26-amazon.apk`.
 - [x] Play: upload `~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab`
       in Play Console, paste What's New, then send for review.
