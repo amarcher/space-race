@@ -20,9 +20,12 @@ strings should say so too. Two files to change, both in `web/`:
 submission e787faa8, sent 2026-12-15 through the App Store Connect API after
 the owner played build 26 on an iPhone and an older iPad). It is released
 automatically after approval. The App Store screenshots were refreshed for
-this version because the empty discard pile now shows a bin. Play and Amazon:
-the signed AAB and APK are in `~/SpaceRace-releases/`, waiting on the device
-checks. iOS export note: API key 5DX942JPTZ can't use cloud-managed
+this version because the empty discard pile now shows a bin. Google Play
+1.4.3 / versionCode 26 was sent for review 2026-12-15 (the owner uploaded
+`~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab` in Play Console;
+the tablet-only `wideclips` targeting ships inside the AAB, so nothing is set
+in the console). Amazon: not yet submitted. `amazon-submit.sh` passed preflight
+but the session had no `AMAZON_CLIENT_ID` / `AMAZON_CLIENT_SECRET`. iOS export note: API key 5DX942JPTZ can't use cloud-managed
 distribution certificates, so `ios-release.sh --signed` fails at export.
 Export under the owner's Xcode Apple ID session (no key auth arguments), then
 upload with altool.
@@ -60,10 +63,10 @@ In this build:
 - [ ] Before you submit: check the App Thinning report (iPhone builds leave out
       WideClips), run a Play internal test on a phone and on a tablet, and try a
       Fire tablet.
-- [ ] iOS: attach build 26 to a 1.4.3 record, paste What's New, then submit.
+- [x] iOS: attach build 26 to a 1.4.3 record, paste What's New, then submit.
 - [ ] Amazon: `./scripts/amazon-submit.sh` with
       `~/SpaceRace-releases/amazon/space-race-1.4.3-vc26-amazon.apk`.
-- [ ] Play: upload `~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab`
+- [x] Play: upload `~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab`
       in Play Console, paste What's New, then send for review.
 
 ---
