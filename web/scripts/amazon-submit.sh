@@ -44,11 +44,11 @@
 #     does not support PATCH — listings must be read, modified, and PUT back
 #     whole. Every PUT needs If-Match with the ETag from the preceding GET.
 #
-# STATUS: preflight, auth, GET /edits and the listing shape are all verified
-# against the live API (2026-08-25) — 'recentChanges' is confirmed to be the
-# release-notes field. The upload, PUT and commit calls are built from Amazon's
-# docs and have NOT yet run for real; 1.3.0 went through the Console. Always
-# --dry-run first.
+# STATUS: the whole flow works against the live API. It submitted 1.4.2 / 25
+# (2026-11-02) and 1.4.3 / 26 (2026-12-15) end to end: create edit, /large/
+# upload, PUT the listing ('recentChanges' is the release-notes field), commit.
+# A --dry-run first is still cheap insurance: it checks the credentials and
+# that no edit is already open in the Console.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"          # web/

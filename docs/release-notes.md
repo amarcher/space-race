@@ -354,9 +354,10 @@ bakes in the Amazon store marker. Credentials live in `~/.zshrc` as
     cd web && npm run amazon:release && ./scripts/amazon-submit.sh --dry-run
     ./scripts/amazon-submit.sh          # for real; --no-commit to stop short of submitting
 
-**Verified against the live API 2026-08-25:** preflight, LWA auth, `GET /edits`,
-and the listing shape. The upload / PUT / commit calls have not yet run for real
-(1.3.0 went through the Console), so **always `--dry-run` first.**
+**Works end to end against the live API.** It submitted 1.4.2 / 25 (2026-11-02)
+and 1.4.3 / 26 (2026-12-15): create edit, `/large/` upload, `PUT` the listing,
+commit. A `--dry-run` first is still worth it: it checks the credentials and that
+no edit is already open in the Console.
 
 The preflight encodes the lessons below: it refuses a Play-synced binary (UA
 marker check), refuses an APK whose `versionCode` disagrees with `build.gradle`,
