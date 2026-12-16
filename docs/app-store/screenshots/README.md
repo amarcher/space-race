@@ -1,5 +1,18 @@
 # App Store screenshots
 
+**1.4.3 refresh (2026-12-15):** #267 put a bin on the empty discard pile, so
+every table shot was redone. Race and blocked shots (iPhone, iPad, Duo outer
+and inner) were recaptured with `capture.mjs` from `?stage=race|blocked`. The
+iPhone captures used `&insets=62,0,34,0`, and the iPad captures used
+`&insets=24,0,20,0`. The 9:41 status bar was copied over from the previous
+raw capture, where the background is identical. The 1.4.0 drag and draw-two
+shots have no committed stage, so instead the bin was luminance-keyed from a
+fresh capture and composited into their empty discard slot. The composed set
+was uploaded with the App Store Connect API (`appScreenshots` reserve, then
+upload, then commit; the old screenshot deleted; the set reordered), so the
+media manager is no longer manual-only. The app preview video is still the
+1.4.0 recording.
+
 **1.4.0 refresh (2026-09-25):** the space-table shots (07–10, iPad 03) and the
 app preview were captured in headless Chrome from a THROWAWAY staging build
 (`web/src/stage.ts` seeding `?stage=race|drag|blocked|drawtwo|warp`, reverted,

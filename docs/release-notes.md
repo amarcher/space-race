@@ -16,13 +16,19 @@ strings should say so too. Two files to change, both in `web/`:
 
 ## 1.4.3 · build 26 — How to play, and wide clips on tablets
 
-**Status:** cut 2026-12-14. The Play AAB and the Amazon APK are built and
-signed, in `~/SpaceRace-releases/`. iOS build 26 was archived with Xcode 27.3,
-exported under the owner's Xcode Apple ID session, and uploaded to App Store
-Connect on 2026-12-15 (delivery d4ec2d91). The API key 5DX942JPTZ can't use
-cloud-managed distribution certificates, so `ios-release.sh --signed` fails at
-export. Export without the key's auth arguments instead. Not yet submitted to
-any store.
+**Status:** App Store 1.4.3 / build 26 is WAITING_FOR_REVIEW (review
+submission e787faa8, sent 2026-12-15 through the App Store Connect API after
+the owner played build 26 on an iPhone and an older iPad). It is released
+automatically after approval. The App Store screenshots were refreshed for
+this version because the empty discard pile now shows a bin. Google Play
+1.4.3 / versionCode 26 was sent for review 2026-12-15 (the owner uploaded
+`~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab` in Play Console;
+the tablet-only `wideclips` targeting ships inside the AAB, so nothing is set
+in the console). Amazon Appstore 1.4.3 / versionCode 26 was submitted 2026-12-15 through
+`amazon-submit.sh` (edit `…c3d095dc2a814e37b194244063ca1dc1`). iOS export note: API key 5DX942JPTZ can't use cloud-managed
+distribution certificates, so `ios-release.sh --signed` fails at export.
+Export under the owner's Xcode Apple ID session (no key auth arguments), then
+upload with altool.
 
 What's New (store copy):
 
@@ -57,10 +63,10 @@ In this build:
 - [ ] Before you submit: check the App Thinning report (iPhone builds leave out
       WideClips), run a Play internal test on a phone and on a tablet, and try a
       Fire tablet.
-- [ ] iOS: attach build 26 to a 1.4.3 record, paste What's New, then submit.
-- [ ] Amazon: `./scripts/amazon-submit.sh` with
+- [x] iOS: attach build 26 to a 1.4.3 record, paste What's New, then submit.
+- [x] Amazon: `./scripts/amazon-submit.sh` with
       `~/SpaceRace-releases/amazon/space-race-1.4.3-vc26-amazon.apk`.
-- [ ] Play: upload `~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab`
+- [x] Play: upload `~/SpaceRace-releases/play/space-race-1.4.3-vc26-play.aab`
       in Play Console, paste What's New, then send for review.
 
 ---
@@ -348,9 +354,10 @@ bakes in the Amazon store marker. Credentials live in `~/.zshrc` as
     cd web && npm run amazon:release && ./scripts/amazon-submit.sh --dry-run
     ./scripts/amazon-submit.sh          # for real; --no-commit to stop short of submitting
 
-**Verified against the live API 2026-08-25:** preflight, LWA auth, `GET /edits`,
-and the listing shape. The upload / PUT / commit calls have not yet run for real
-(1.3.0 went through the Console), so **always `--dry-run` first.**
+**Works end to end against the live API.** It submitted 1.4.2 / 25 (2026-11-02)
+and 1.4.3 / 26 (2026-12-15): create edit, `/large/` upload, `PUT` the listing,
+commit. A `--dry-run` first is still worth it: it checks the credentials and that
+no edit is already open in the Console.
 
 The preflight encodes the lessons below: it refuses a Play-synced binary (UA
 marker check), refuses an APK whose `versionCode` disagrees with `build.gradle`,
